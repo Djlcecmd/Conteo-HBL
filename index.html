@@ -2,14 +2,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Conteo de almacén</title>
 <meta name="claude:search" content="App para el conteo físico diario de inventario en un almacén, con productos, historial, importación desde Excel y calculadora. Diseño oscuro mate con varios colores a elegir, con navegación abajo y ajustes de tema y tamaño de letra, para celular.">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ebeae4">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#12161d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <style>
 :root{--fd:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;--fb:"Figtree",ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bg:#eceef2;--card:#f8f9fb;--inset:#e3e6ec;--ink:#232830;--line:#cfd4dc;--ac:#3f6fa8;--ac2:#7a5fd0;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 :root[data-t=d]{--bg:#12161d;--card:#1b222c;--inset:#0e1218;--ink:#e6e9ef;--line:#2c3644;--ac:#6fa0dc;--ac2:#9a86f0;--on:#0d1520;color-scheme:dark}
 :root[data-t=t]{--bg:#0f1819;--card:#172426;--inset:#0b1213;--ink:#e2eeec;--line:#27403f;--ac:#4cc0b2;--ac2:#6ad7ee;--on:#08201c;color-scheme:dark}
-*{box-sizing:border-box}
+*{box-sizing:border-box}html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs,16px)/1.4 var(--fb);-webkit-font-smoothing:antialiased}
 header{position:sticky;top:env(safe-area-inset-top,0);z-index:2;padding:8px 12px;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .hd,#sv{display:flex;gap:10px;align-items:center;max-width:640px;margin:0 auto}#sv{margin-top:8px}.ib{flex:none;width:38px;height:38px;min-height:0;padding:0;border-radius:12px}
@@ -89,10 +89,13 @@ nav button.on i{background:color-mix(in srgb,var(--ac) 20%,transparent)}
 #keys{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}#keys button{padding:0;min-height:52px;font-size:20px;border-radius:12px}
 #keys button:not(.p){background:var(--inset);border-color:transparent}
 #msg{position:fixed;left:12px;right:12px;top:calc(76px + env(safe-area-inset-top,0px));z-index:9;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:rise .25s ease-out}
-#pad{position:fixed;right:0;bottom:0;z-index:4;width:min(340px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:20px 0 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
-#pad button{min-height:54px;font-size:22px;padding:0;border-radius:12px}
+#pad{position:fixed;left:0;right:0;bottom:0;margin:auto;z-index:4;max-width:420px;display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:5px;padding:4px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+#pad #lab{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82em}
+#pad button{min-height:46px;height:46px;font-size:22px;padding:0;border-radius:10px}
 #pad button:not(.p){background:var(--inset);border-color:transparent}
-.kb main{padding-bottom:370px}.kb #fab{display:none}
+#pad button.op{background:color-mix(in srgb,var(--ac) 24%,var(--inset));font-size:27px;font-weight:700}
+#pad button.p{font-size:17px}#pad button.cl{font-size:13px}#pad button:disabled{opacity:.25}
+.kb main{padding-bottom:280px}.kb #fab{display:none}
 #dic{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 40px}
 .cd{display:inline-block;padding:0 5px;margin-right:2px;border-radius:6px;background:color-mix(in srgb,var(--ac) 24%,transparent);color:var(--ink);font:800 .82em/1.5 var(--fb);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .pl{display:grid;grid-template-columns:1fr auto 36px 36px;gap:6px;align-items:center;padding:6px 8px 6px 10px;margin:4px 0;border-radius:12px}
@@ -220,9 +223,10 @@ const X=get('exps',{});let expr='';const isU=()=>cur.dataset.j=='1';
 const ev=s=>{const t=s.match(/\d+|[÷×+−]/g)||[];if(t.length&&isNaN(t[t.length-1]))t.pop();let sum=0,term=0,sg=1,op='+';for(const k of t){if(isNaN(k)){op=k;continue}const n=+k;if(op=='×')term*=n;else if(op=='÷'){if(!n)return null;term/=n}else{sum+=sg*term;sg=op=='−'?-1:1;term=n}}return sum+sg*term};
 const res=s=>{const r=ev(s);return s&&r!==null&&r>=0&&Number.isInteger(r)?String(r):''};
 function info(){$('#lab').textContent=(isU()?'Unidades':'Cajas')+' · '+(db.p[cur.dataset.id]?.n||'')+(isU()&&expr?' · '+expr+' = '+(res(expr)||'revisa la cuenta'):'')}
-function layout(){const u=isU(),p=$('#pad');p.style.gridTemplateColumns=`repeat(${u?5:4},1fr)`;p.innerHTML='<b id="lab" style="grid-column:1/-1"></b>'+(u?['÷',7,8,9,'×','−',4,5,6,'⌫','+',1,2,3,'Sigue','▲','C',0,'Cerrar']:[1,2,3,'⌫',4,5,6,'▲',7,8,9,'Sigue','Cerrar',0]).map(k=>`<button data-n="${k}" ${k=='Sigue'?'class="p" style="grid-row:span 2;font-size:17px"':k===0&&!u?'style="grid-column:span 2"':k=='Cerrar'?'style="font-size:13px"':'÷×+−'.includes(k)?'style="color:var(--ac);font-weight:700"':''}>${k}</button>`).join('')}
+function layout(){const u=isU(),p=$('#pad');p.innerHTML='<b id="lab"></b>'+['▲',7,8,9,'×','▼',4,5,6,'−','C',1,2,3,'+','Cerrar','÷',0,'⌫','Sigue'].map(k=>{const op='÷×+−'.includes(k);return`<button data-n="${k}" class="${k=='Sigue'?'p':op?'op':k=='Cerrar'?'cl':''}" ${op&&!u?'disabled':''}>${k}</button>`}).join('')}
+function move(d){if(isU()&&expr&&!res(expr))return say('Revisa la cuenta: no da un número entero positivo');const a=fields().filter(x=>x.dataset.j==cur.dataset.j),n=a[a.indexOf(cur)+d];if(n)n.focus({preventScroll:true})}
 $('#pad').onmousedown=e=>e.preventDefault();
-$('#pad').onclick=e=>{const k=e.target.dataset.n;if(!k)return;navigator.vibrate?.(10);if(k=='Sigue')step(1);else if(k=='▲')step(-1);else if(k=='Cerrar'){cur.blur();pad(false)}else if(!isU()){cur.value=k=='⌫'?cur.value.slice(0,-1):(fresh?'':cur.value)+k;fresh=0;write(cur)}else{if(k=='C')expr='';else if(k=='⌫')expr=expr.slice(0,-1);else if('÷×+−'.includes(k)){if(expr)expr=expr.replace(/[÷×+−]$/,'')+k}else expr+=k;X[date+'|'+cur.dataset.id]=expr;put('exps',X);cur.value=res(expr);write(cur);info()}};
+$('#pad').onclick=e=>{const k=e.target.dataset.n;if(!k)return;navigator.vibrate?.(10);if(k=='Sigue')step(1);else if(k=='▲')move(-1);else if(k=='▼')move(1);else if(k=='Cerrar'){cur.blur();pad(false)}else if(!isU()){cur.value=k=='⌫'?cur.value.slice(0,-1):(fresh?'':cur.value)+k;fresh=0;write(cur)}else{if(k=='C')expr='';else if(k=='⌫')expr=expr.slice(0,-1);else if('÷×+−'.includes(k)){if(expr)expr=expr.replace(/[÷×+−]$/,'')+k}else expr+=k;X[date+'|'+cur.dataset.id]=expr;put('exps',X);cur.value=res(expr);write(cur);info()}};
 const BG={d:'#12161d',t:'#0f1819',l:'#eceef2'};
 const theme=t=>{if(!BG[t])t='d';document.documentElement.dataset.t=t;put('theme2',t);document.querySelector('meta[name=theme-color]').content=BG[t]};theme(get('theme2','d'));
 const fsz=x=>{document.documentElement.style.setProperty('--fs',{s:'14px',m:'16px',l:'19px'}[x]||'16px');put('fs',x)};fsz(get('fs','m'));
