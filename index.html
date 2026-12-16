@@ -1,0 +1,141 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Conteo de almacén</title>
+<meta name="claude:search" content="App para el conteo físico diario de inventario en un almacén, con productos, historial, importación desde Excel y calculadora. Diseño morado para celular.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#5b2a9d">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<style>
+:root{--bg:#f3f0f9;--card:#fff;--ink:#21172f;--line:#cfc4e0;--ac:#5b2a9d;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root[data-t=d]{--bg:#17111f;--card:#241b31;--ink:#f1ecf8;--line:#493a5e;--ac:#b794f4;--on:#1c1029;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0);background:var(--bg);z-index:2;padding:8px}
+nav{display:flex;gap:4px}nav button{flex:1;padding:10px 2px}
+main{max-width:640px;margin:auto;padding:0 8px 90px}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;min-height:46px}
+button.on,button.p{background:var(--ac);color:var(--on);border-color:var(--ac)}
+input{width:100%;min-width:0}input:disabled{opacity:.3}input[type=checkbox]{width:28px;min-height:28px;accent-color:var(--ac)}
+.c{background:var(--card);border-radius:12px;padding:10px;margin:8px 0}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end}.g b{font-size:26px;align-self:center}
+.r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.r>span{flex:1}
+small{opacity:.75}label{display:block}
+#fab{position:fixed;right:10px;bottom:12px;z-index:5}
+#calc{position:fixed;right:0;bottom:70px;z-index:5;width:290px;background:var(--card);border:2px solid var(--ac);border-right:0;border-radius:14px 0 0 14px;padding:6px}
+#calc output{display:block;text-align:right;font-size:26px;min-height:36px;overflow-wrap:anywhere}
+#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}#keys button{padding:0;min-height:52px;font-size:20px}
+#msg{position:fixed;left:8px;right:8px;top:70px;z-index:9;background:var(--ink);color:var(--bg);padding:12px;border-radius:10px}
+#pad{position:fixed;right:0;bottom:0;z-index:4;width:min(340px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border:2px solid var(--ac);border-radius:14px 0 0 0}
+#pad button{min-height:54px;font-size:22px;padding:0}input:focus{outline:3px solid var(--ac)}.kb main{padding-bottom:370px}.kb #fab{display:none}
+#dic{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 40px}textarea{font:inherit;color:inherit;background:var(--card)}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="r"><span><b>Conteo de almacén</b><br><small id="st">Solo en este equipo</small></span><button id="bn">Nube</button><button id="th">◐</button></div>
+<nav id="nav"></nav></header><main id="m"></main>
+<div id="calc" hidden><output id="scr"></output><div id="keys"></div></div>
+<div id="dic" hidden></div><div id="pad" hidden></div><button id="fab" class="p">Calc</button><div id="msg" hidden></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}},put=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){say('No se pudo guardar en este equipo')}};
+const INI="0242BL,PROTEINA POWDER SOYA,12|0267BL,BETA HEART,12|040KBL,CROCANTE DE PROTEINA,12|044KBL,KALM INFUSION,0|047KBL,HERBALIFE PRO,48|0884BL,F1 CHOCOAVELLANA,12|093KBL,BEVERAGE MIX,12|101KBL,CONNECT,0|1065BL,CONCENT ALOE MANGO,12|1119BL,BARRA DE PROTEINA,12|1243BL,F1 FRUTILLA,12|1417BL,H24 CHOCOLATE,6|1522BL,F1 BANANA,12|1638BL,TE CONCENTRADO CHAI,24|208KBL,LIFTOFF FRUTILLA,36|238KBL,GOLDEN BEVERAGE,18|2864BL,FIBRA ACTIVA MANZANA,30|313KBL,NUTRI MUFFIN,12|337KBL,FIBRA ACTIVA GUAYABA,12|395KBL,F1 NUTRI SOUP POLLO,12|3987BL,COLAGENO LIMONADA FRESA,12";
+let db=get('db');if(!db){db={p:{},k:{}};INI.split('|').forEach(l=>{const[c,n,u]=l.split(',');db.p['i'+c]={c,n,u:+u,v:1,t:1}})}
+let draft=get('draft',{}),cfg=get('cfg',{url:'',r:'',w:''}),tab=0,date=new Date().toLocaleDateString('sv'),last,q='',edit,view,f=['',''],imp,nw=true;
+const save=()=>put('db',db),prods=()=>Object.entries(db.p).filter(e=>!e[1].x).sort((a,b)=>a[1].c.localeCompare(b[1].c));
+const touch=matchMedia('(pointer:coarse)').matches;let cur,fresh,split=get('split',true);function pad(on){$('#pad').hidden=!on;document.body.classList.toggle('kb',on)}
+let tm;function say(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,3500)}
+const vals=()=>draft[date]||Object.fromEntries((db.k[date]?.items||[]).map(i=>[i[0],[i[4],i[5]]]));
+function rows(){const old=Object.fromEntries((db.k[date]?.items||[]).map(i=>[i[0],i])),r=prods().filter(([id,p])=>p.v||old[id]).map(([id,p])=>[id,p.c,p.n,p.u]);
+for(const id in old)if(!db.p[id]||db.p[id].x)r.push(old[id].slice(0,4));return r.sort(byC)}
+const byC=(a,b)=>a[1].localeCompare(b[1]);
+function copy(){const v=vals(),items=tab==1?db.k[view].items:rows().filter(([id])=>(v[id]||[]).some(y=>y!=='')).map(([id,c,n,u])=>[id,c,n,u,v[id][0],v[id][1],total(u,v[id])]),have=new Set(items.map(i=>i[0]));
+const by=Object.fromEntries(items.map(i=>[i[0],i])),list=prods().filter(e=>e[1].v),out=items.filter(i=>!list.some(e=>e[0]==i[0])).length;
+const t=list.map(([id])=>(by[id]?.[5]??'')+'\t'+(by[id]?.[4]??'')).join('\n');
+const done=()=>say(`Copiadas ${list.length} filas: Unidades y Cajas`+(out?`. Ojo: ${out} contados están ocultos y no van`:''));
+const manual=()=>{const a=document.createElement('textarea');a.value=t;a.rows=8;a.style.width='100%';$('#m').prepend(a);a.select();if(document.execCommand('copy')){a.remove();done()}else{scrollTo(0,0);say('Copia este texto seleccionado')}};
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,manual);else manual()}
+const total=(u,v=['',''])=>(u?(+v[0]||0)*u:0)+(+v[1]||0);
+function sums(){const v=vals();let n=0,t=0;rows().forEach(([id,,,u])=>{if((v[id]||[]).some(x=>x!=='')){n++;t+=total(u,v[id])}});$('#sum').textContent=`Contados: ${n} · Unidades: ${t}`}
+const btn=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
+function draw(){pad(false);$('#nav').innerHTML=['Conteo','Historial','Productos','Importar'].map((t,i)=>btn('tab:'+i,t,i==tab?'on':'')).join('');const m=$('#m');
+if(tab==0){const v=vals();m.innerHTML=`<label>Fecha del conteo<input type="date" id="date" value="${date}"></label><p><b id="sum"></b></p>${btn('mode',split?'Orden: todas las unidades, luego cajas':'Orden: producto por producto')}${btn('dic','🎤 Dictar')}`+rows().map(([id,c,n,u])=>`<div class="c"><div>${esc(n)} <small>${esc(c)} · ${u?u+' por caja':'sin cajas'}</small></div><div class="g"><div><small>Total</small><br><b id="t${id}">${total(u,v[id])}</b></div>${[1,0].map(j=>`<label><small>${j?'Unidades':'Cajas'}</small><input inputmode="${touch?'none':'numeric'}" data-id="${id}" data-j="${j}" data-u="${u}" value="${esc(v[id]?.[j]??'')}" ${!j&&!u?'disabled':''}></label>`).join('')}</div></div>`).join('')+btn('save','Guardar conteo','p')+btn('copy','Copiar para Excel');sums()}
+if(tab==1){const k=db.k[view];m.innerHTML=k?`<div class="r">${btn('back','Volver')}${btn('open','Editar este conteo','p')}${btn('copy','Copiar para Excel')}</div><h3>${view} · total ${k.total}</h3>`+k.items.map(i=>`<div class="c">${esc(i[2])} <small>${esc(i[1])}</small><br>Total <b>${i[6]}</b> · Unidades ${i[5]||0} · Cajas ${i[4]||0}</div>`).join(''):`<div class="g">${[0,1].map(i=>`<label>${i?'Hasta':'Desde'}<input type="date" data-f="${i}" value="${f[i]}"></label>`).join('')}</div>`+(Object.keys(db.k).sort().reverse().filter(d=>(!f[0]||d>=f[0])&&(!f[1]||d<=f[1])).map(d=>`<button class="c" style="width:100%;text-align:left" data-a="see:${d}">${d} · ${new Date(db.k[d].t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})} · <b>${db.k[d].total}</b> unidades</button>`).join('')||'<p>No hay conteos en estas fechas.</p>')}
+if(tab==2){const p=db.p[edit]||{c:'',n:'',u:''};m.innerHTML=`<div class="c"><b>${edit?'Editar producto':'Agregar producto'}</b><input id="pc" placeholder="Código" value="${esc(p.c)}"><input id="pn" placeholder="Nombre" value="${esc(p.n)}"><input id="pu" inputmode="numeric" placeholder="Unidades por caja (0 = sin cajas)" value="${p.u}"><div class="r">${btn('ps','Guardar producto','p')}${edit?btn('pn','Cancelar'):''}</div></div><input id="q" placeholder="Buscar" value="${esc(q)}"><div class="r">${btn('all:1','Mostrar todos')}${btn('all:0','Ocultar todos')}</div><div id="list"></div>`;list()}
+if(tab==3){m.innerHTML=`<p>Sube un archivo .xlsx o .csv:</p><input type="file" id="file" accept=".xlsx,.csv"><p>O pega filas copiadas de Excel:</p><textarea id="paste" rows="5" style="width:100%"></textarea>${btn('read','Leer filas pegadas')}<label class="r"><input type="checkbox" id="nw" ${nw?'checked':''}> Mostrar los nuevos en el conteo</label><div id="pv"></div>`;preview()}}
+function list(){$('#list').innerHTML=prods().filter(([,p])=>(p.c+' '+p.n).toLowerCase().includes(q.toLowerCase())).map(([id,p])=>`<div class="c"><b>${esc(p.n)}</b> <small>${esc(p.c)} · ${p.u} por caja</small><label class="r"><input type="checkbox" role="switch" data-v="${id}" ${p.v?'checked':''}><span>Mostrar en el conteo</span>${btn('pe:'+id,'Editar')}${btn('del:'+id,'Borrar')}</label></div>`).join('')}
+const mod=(id,o)=>{db.p[id]={...db.p[id],...o,t:Date.now()};save()};
+const byCode=c=>prods().find(e=>e[1].c.toUpperCase()==c.toUpperCase());
+const newId=c=>db.p['i'+c.toUpperCase()]?'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7):'i'+c.toUpperCase();
+function parse(a){a=a.map(r=>r.map(x=>String(x??'').trim())).filter(r=>r.some(x=>x));if(!a.length)return[];
+const re=[/^(c[oó]d|sku)/i,/nombre|producto|descrip/i,/caja|u\/c|unid/i];let[c,n,u]=re.map(x=>a[0].findIndex(h=>x.test(h)));
+if(c>=0&&n>=0)a=a.slice(1);else{const ix=[...Array(Math.max(...a.map(r=>r.length))).keys()],share=(i,x)=>a.filter(r=>x.test(r[i]||'')).length/a.length,avg=i=>a.reduce((s,r)=>s+(+r[i]||0),0);
+u=ix.filter(i=>share(i,/^\d{1,4}$/)>.8).sort((x,y)=>avg(x)-avg(y))[0]??-1;
+c=ix.filter(i=>i!=u).sort((x,y)=>share(y,/^\S*\d\S*$/)-share(x,/^\S*\d\S*$/))[0];
+const len=i=>a.reduce((s,r)=>s+(r[i]||'').length,0);n=ix.filter(i=>i!=u&&i!=c).sort((x,y)=>len(y)-len(x))[0]}
+return a.map(r=>({c:r[c],n:r[n],u:u<0||!/^\d+$/.test(r[u])?null:+r[u]})).filter(r=>r.c&&r.n)}
+function text(s){const l=s.split(/\r?\n/).filter(x=>x.trim()),d=['\t',';','|',','].find(d=>l[0]?.includes(d))||'\t',re=new RegExp((d=='|'?'\\|':d)+'(?=(?:[^"]*"[^"]*")*[^"]*$)');load(l.map(x=>x.split(re).map(y=>y.replace(/^\s*"|"\s*$/g,'').replace(/""/g,'"'))))}
+function load(a){imp=[...new Map(parse(a).map(r=>[r.c.toUpperCase(),r])).values()];if(!imp.length)say('No encontré filas con código y nombre');preview()}
+function preview(){if(!imp?.length){$('#pv').innerHTML='';return}const e=imp.filter(r=>byCode(r.c)).length;$('#pv').innerHTML=`<p><b>${imp.length-e} nuevos · ${e} ya existen</b></p>Así leí las primeras filas:`+imp.slice(0,4).map(r=>`<div class="c">Código: ${esc(r.c)}<br>Nombre: ${esc(r.n)}<br>Unidades por caja: ${r.u??'sin dato'}</div>`).join('')+btn('imp','Importar','p')}
+let armed;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x]=b.dataset.a.split(':');
+if(a=='tab'){tab=+x;view=edit=null}
+if(a=='save'){const v=vals(),items=rows().filter(([id])=>(v[id]||[]).some(y=>y!=='')).map(([id,c,n,u])=>[id,c,n,u,v[id][0]??'',v[id][1]??'',total(u,v[id])]);if(!items.length)return say('Escribe al menos una cantidad');
+db.k[date]={t:Date.now(),total:items.reduce((s,i)=>s+i[6],0),items};delete draft[date];put('draft',draft);save();say('Conteo guardado');sync()}
+if(a=='mode'){split=!split;put('split',split)}if(a=='dic'){pad(false);return paint()}if(a=='copy'){pad(false);return copy()}if(a=='see')view=x;if(a=='back')view=null;if(a=='open'){date=view;view=null;tab=0}
+if(a=='pe'){edit=x;scrollTo(0,0)}if(a=='pn')edit=null;
+if(a=='ps'){const c=$('#pc').value.trim(),n=$('#pn').value.trim(),o=byCode(c);if(!c||!n)return say('Falta el código o el nombre');if(o&&o[0]!=edit)return say('Ese código ya existe');mod(edit||newId(c),{c,n,u:Math.max(0,parseInt($('#pu').value)||0),x:0,...(edit?{}:{v:1})});edit=null;say('Producto guardado')}
+if(a=='all')prods().forEach(([id])=>mod(id,{v:+x}));
+if(a=='del'){if(armed!=x){armed=x;b.textContent='Toca otra vez';return}mod(x,{x:1});armed=null}
+if(a=='read')return text($('#paste').value);
+if(a=='imp'){imp.forEach(r=>{const o=byCode(r.c);mod(o?o[0]:newId(r.c),{c:r.c,n:r.n,u:r.u??o?.[1].u??0,x:0,...(o?{}:{v:+nw})})});say('Importados: '+imp.length);imp=null;tab=2}
+draw()});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.id){t.value=t.value.replace(/\D/g,'');write(t)}if(t.id=='q'){q=t.value;list()}});
+function write(t){const{id,j,u}=t.dataset,v=draft[date]||=vals();(v[id]||=['',''])[j]=t.value;put('draft',draft);$('#t'+id).textContent=total(+u,v[id]);sums()}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id=='date'&&t.value){date=t.value;draw()}if(t.dataset.f){f[t.dataset.f]=t.value;draw()}if(t.dataset.v)mod(t.dataset.v,{v:+t.checked});if(t.id=='nw')nw=t.checked;
+if(t.id=='file'&&t.files[0]){const file=t.files[0];try{if(/csv$/i.test(file.name))text(await file.text());else{const w=XLSX.read(await file.arrayBuffer());load(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:false}))}}catch(err){say('No pude leer el archivo. Prueba pegando las filas.')}}});
+document.addEventListener('focusin',e=>{if(e.target.dataset.id)last={id:e.target.dataset.id,j:e.target.dataset.j,date}});
+let ex='';const calc=s=>{let r=0,o='+';for(const k of s.match(/[÷×+−]|[\d.]+/g)||[]){if('÷×+−'.includes(k))o=k;else{const n=+k;if(o=='÷'&&!n)return null;r=o=='+'?r+n:o=='−'?r-n:o=='×'?r*n:r/n}}return Math.round(r*1e6)/1e6};
+const show=v=>v<0?'−'+-v:String(v);
+$('#keys').innerHTML='÷789×−456⌫+123=.C0'.split('').map(k=>`<button data-k="${k}" ${k=='0'?'style="grid-column:span 2"':''} class="${'÷×+−='.includes(k)?'p':''}">${k}</button>`).join('')+'<button data-k="P" class="p" style="font-size:15px">Pasar</button>';
+$('#keys').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(k=='C')ex='';else if(k=='⌫')ex=ex.slice(0,-1);
+else if(k=='='||k=='P'){const r=calc(ex);if(r===null)return say('No se puede dividir entre 0');ex=show(r);
+if(k=='P'){const t=last&&last.date==date&&$(`input[data-id="${last.id}"][data-j="${last.j}"]`);if(!t)return say('Primero toca un campo de Cajas o Unidades');if(r<0||!Number.isInteger(r))return say('Solo puedo pasar números enteros, sin negativos');t.value=r;write(t)}}
+else ex+=k;$('#scr').textContent=ex};
+$('#fab').onclick=()=>{document.activeElement.blur();pad(false);$('#calc').hidden=!$('#calc').hidden};
+let dsec='u',dtxt=get('dtxt',''),dres=null;
+const NUM='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte'.split(' ');
+const isOp=x=>['+','−','×','÷'].includes(x);
+const toks=s=>(s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\bf ?1\b/g,' funo ').replace(/\bh ?24\b/g,' hache ').replace(/\bmas\b/g,' + ').replace(/\bmenos\b|-/g,' − ').replace(/\bpor\b|\*|(?<![a-z])x(?![a-z])/g,' × ').replace(/\bentre\b|\//g,' ÷ ').match(/\d+|[+−×÷]|[a-z]+/g)||[]).map(t=>NUM.includes(t)?String(NUM.indexOf(t)):t);
+function one(s,j){const t=toks(s),words=t.filter(x=>/^[a-z]{3,}$/.test(x)),hits=new Map;
+prods().filter(e=>e[1].v).forEach(([id,p])=>{const num=(p.c.match(/\d+/)||[])[0];if(!num||!toks(p.n).some(n=>n.length>2&&words.some(w=>w==n||n.length>3&&w.startsWith(n.slice(0,4)))))return;
+t.forEach((x,i)=>{if(/^\d+$/.test(x)&&+x==+num&&!isOp(t[i-1])&&!isOp(t[i+1])){const q=t.filter((y,k)=>k!=i&&(/^\d+$/.test(y)||isOp(y)));hits.set(id+q.join(''),{id,p,q})}})});
+if(hits.size!=1)return{err:'No pude confirmar el producto: revisa nombre y código'};
+const{id,p,q}=[...hits.values()][0];if(!j&&!p.u)return{err:p.n+' no viene en cajas'};
+if(!(q.length%2)||!q.every((x,k)=>k%2?isOp(x):!isOp(x))||!res(q.join('')))return{err:p.n+': cantidad poco clara. Usa «son», «por» y «más»'};
+return{id,name:p.c+' '+p.n,ex:q.join(''),val:res(q.join(''))}}
+function paint(){const d=$('#dic');d.hidden=false;d.innerHTML=`<div class="r"><span><b>Dictado · ${date}</b></span><button data-d="x">Cerrar</button></div><div class="r"><button data-d="u" class="${dsec=='u'?'on':''}">Unidades</button><button data-d="c" class="${dsec=='c'?'on':''}">Cajas</button></div><p>Toca el cuadro y usa el micrófono de tu teclado. Ejemplo: «proteína 242 son 9 por 3». Entre productos di «siguiente» o pulsa Enter.</p><textarea id="dt" rows="6" style="width:100%">${esc(dtxt)}</textarea><button data-d="r" class="p">Revisar</button><div id="rev"></div>`;
+if(dres){const n=dres.filter(r=>r.id).length,j=dsec=='u'?1:0;$('#rev').innerHTML=dres.map(r=>r.id?`<div class="c">✓ ${esc(r.name)}<br><b>${r.ex} = ${r.val}</b> ${j?'unidades':'cajas'}${vals()[r.id]?.[j]?' (reemplaza '+esc(vals()[r.id][j])+')':''}</div>`:`<div class="c">⚠ «${esc(r.s)}»<br>${esc(r.err)}</div>`).join('')+(n?`<button data-d="a" class="p">Poner ${n} en las casillas</button>`:'')}}
+$('#dic').oninput=e=>{dtxt=e.target.value;put('dtxt',dtxt);dres=null;$('#rev').innerHTML=''};
+$('#dic').onclick=e=>{const a=e.target.dataset.d;if(!a)return;const j=dsec=='u'?1:0;if(a=='x'){$('#dic').hidden=true;return}if(a=='u'||a=='c'){dsec=a;dres=null}
+if(a=='r'){const seen=new Set;dres=dtxt.replace(/(\d)[.,](?=\d{3}\b)/g,'$1').split(/\n|;|\bsiguiente\b|[.,](?!\d)/i).map(s=>s.trim()).filter(Boolean).map(s=>{const r=one(s,j);if(r.id&&seen.has(r.id))return{s,err:'Repetido: junta todo en una frase con «más»'};if(r.id)seen.add(r.id);return{s,...r}})}
+if(a=='a'){const v=draft[date]||=vals();dres.forEach(r=>{if(!r.id)return;(v[r.id]||=['',''])[j]=r.val;if(j)X[date+'|'+r.id]=r.ex});put('draft',draft);put('exps',X);dtxt=dres.filter(r=>!r.id).map(r=>r.s).join('\n');put('dtxt',dtxt);dres=null;draw();say('Listo. Revisa y toca Guardar conteo')}paint()};
+const fields=()=>{const a=[...document.querySelectorAll('#m input[data-id]:not(:disabled)')];return split?a.sort((x,y)=>y.dataset.j-x.dataset.j):a};
+function step(d){if(touch&&d>0&&isU()&&expr&&!res(expr))return say('Revisa la cuenta: no da un número entero positivo');const a=fields(),i=a.indexOf(cur)+d;if(i>=a.length){cur.blur();pad(false);$('[data-a=save]').scrollIntoView({block:'center'})}else if(i>=0){if(split&&d>0&&cur.dataset.j=='1'&&a[i].dataset.j=='0')say('Ahora las cajas');a[i].focus({preventScroll:true})}}
+document.addEventListener('focusin',e=>{if(!e.target.dataset.id){if(e.target.tagName!='BUTTON')pad(false);return}cur=e.target;fresh=1;if(touch){const s=X[date+'|'+cur.dataset.id];expr=s&&res(s)===cur.value?s:cur.value;layout();info();pad(true);$('#calc').hidden=true;cur.scrollIntoView({block:'center'})}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset.id)step(1)});
+const X=get('exps',{});let expr='';const isU=()=>cur.dataset.j=='1';
+const ev=s=>{const t=s.match(/\d+|[÷×+−]/g)||[];if(t.length&&isNaN(t[t.length-1]))t.pop();let sum=0,term=0,sg=1,op='+';for(const k of t){if(isNaN(k)){op=k;continue}const n=+k;if(op=='×')term*=n;else if(op=='÷'){if(!n)return null;term/=n}else{sum+=sg*term;sg=op=='−'?-1:1;term=n}}return sum+sg*term};
+const res=s=>{const r=ev(s);return s&&r!==null&&r>=0&&Number.isInteger(r)?String(r):''};
+function info(){$('#lab').textContent=(isU()?'Unidades':'Cajas')+' · '+(db.p[cur.dataset.id]?.n||'')+(isU()&&expr?' · '+expr+' = '+(res(expr)||'revisa la cuenta'):'')}
+function layout(){const u=isU(),p=$('#pad');p.style.gridTemplateColumns=`repeat(${u?5:4},1fr)`;p.innerHTML='<b id="lab" style="grid-column:1/-1"></b>'+(u?['÷',7,8,9,'×','−',4,5,6,'⌫','+',1,2,3,'Sigue','▲','C',0,'Cerrar']:[1,2,3,'⌫',4,5,6,'▲',7,8,9,'Sigue','Cerrar',0]).map(k=>`<button data-n="${k}" ${k=='Sigue'?'class="p" style="grid-row:span 2;font-size:17px"':k===0&&!u?'style="grid-column:span 2"':k=='Cerrar'?'style="font-size:13px"':'÷×+−'.includes(k)?'style="color:var(--ac);font-weight:700"':''}>${k}</button>`).join('')}
+$('#pad').onmousedown=e=>e.preventDefault();
+$('#pad').onclick=e=>{const k=e.target.dataset.n;if(!k)return;navigator.vibrate?.(10);if(k=='Sigue')step(1);else if(k=='▲')step(-1);else if(k=='Cerrar'){cur.blur();pad(false)}else if(!isU()){cur.value=k=='⌫'?cur.value.slice(0,-1):(fresh?'':cur.value)+k;fresh=0;write(cur)}else{if(k=='C')expr='';else if(k=='⌫')expr=expr.slice(0,-1);else if('÷×+−'.includes(k)){if(expr)expr=expr.replace(/[÷×+−]$/,'')+k}else expr+=k;X[date+'|'+cur.dataset.id]=expr;put('exps',X);cur.value=res(expr);write(cur);info()}};
+const theme=t=>{document.documentElement.dataset.t=t;put('theme',t)};theme(get('theme',matchMedia('(prefers-color-scheme:dark)').matches?'d':'l'));$('#th').onclick=()=>theme(document.documentElement.dataset.t=='d'?'l':'d');
+$('#bn').onclick=()=>{tab=9;draw();$('#m').innerHTML=`<p>Conexión con Google Sheets</p>${[['url','Dirección de Apps Script (termina en /exec)'],['r','Clave de consulta'],['w','Clave de escritura']].map(([k,l])=>`<label>${l}<input id="c_${k}" type="${k=='url'?'url':'password'}" value="${esc(cfg[k])}"></label>`).join('')}<button id="cs" class="p">Guardar y sincronizar</button>`;$('#cs').onclick=()=>{for(const k in cfg)cfg[k]=$('#c_'+k).value.trim();put('cfg',cfg);sync(true)}};
+let busy,stop=0;
+async function sync(force){if(force)stop=0;if(!cfg.url||!cfg.r||busy||stop>Date.now())return;busy=1;const st=$('#st');
+try{const j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({r:cfg.r,w:cfg.w,db})})).json();
+if(j.error){stop=/clave|Bloqueado/i.test(j.error)?Date.now()+6e5:0;st.textContent=j.error;say(j.error)}else{let ch;for(const s of['p','k'])for(const id in j.db[s])if(!db[s][id]||j.db[s][id].t>db[s][id].t){db[s][id]=j.db[s][id];ch=1}
+if(ch){save();if(tab<2&&!document.activeElement.matches('input'))draw()}st.textContent=(cfg.w?'Sincronizado ':'Solo lectura ')+new Date().toLocaleTimeString('es')}}
+catch(e){st.textContent='Sin conexión: se enviará después'}busy=0}
+draw();sync();setInterval(sync,30000);addEventListener('online',()=>sync());
+addEventListener('storage',e=>{if(e.key=='db')db=get('db',db);if(e.key=='draft')draft=get('draft',draft)});
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
