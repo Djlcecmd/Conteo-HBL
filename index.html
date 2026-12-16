@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Conteo de almacén</title>
-<meta name="claude:search" content="App para el conteo físico diario de inventario en un almacén, con productos, historial, importación desde Excel y calculadora. Diseño oscuro mate con varios colores a elegir, con navegación abajo y ajustes de tema y tamaño de letra, para celular.">
+<meta name="claude:search" content="App para el conteo físico diario de inventario en un almacén, con productos, historial e importación desde Excel. Diseño oscuro mate con varios colores a elegir, con navegación abajo y ajustes de tema y tamaño de letra, para celular.">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#12161d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -38,7 +38,7 @@ textarea{border:1px solid var(--line);border-radius:14px;padding:12px;background
 .c>b{display:block}.c>input{margin-top:8px}
 button.c{display:block;width:100%;text-align:left;font-weight:500}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
-.nm{font-weight:700;font-size:1.08em;line-height:1.25;letter-spacing:-.01em}.hd b,.nm,.tot b,.c>b,h2,h3,#calc output,.c .g input{font-family:var(--fd)}
+.nm{font-weight:700;font-size:1.08em;line-height:1.25;letter-spacing:-.01em}.hd b,.nm,.tot b,.c>b,h2,h3,.c .g input{font-family:var(--fd)}
 .tot{text-align:right;flex:none}.tot small{display:block}
 .tot b{display:inline-block;transform-origin:right center;font-size:2em;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;opacity:.35}
 .c.done .tot b{opacity:1;color:var(--ac)}
@@ -83,11 +83,6 @@ nav button i{display:grid;place-items:center;width:54px;height:30px;border-radiu
 nav button.on{background:transparent;color:var(--ac);opacity:1}
 nav button.on i{background:color-mix(in srgb,var(--ac) 20%,transparent)}
 .kb #dock{display:none}
-#fab{position:fixed;right:12px;bottom:calc(var(--dk,80px) + 12px);z-index:5;border-radius:999px;padding:0 22px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-#calc{position:fixed;right:0;bottom:calc(var(--dk,80px) + 70px);z-index:5;width:290px;background:var(--card);border:1px solid var(--line);border-right:0;border-radius:20px 0 0 20px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-#calc output{display:block;text-align:right;font-size:28px;font-weight:700;min-height:40px;padding:2px 6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}#keys button{padding:0;min-height:52px;font-size:20px;border-radius:12px}
-#keys button:not(.p){background:var(--inset);border-color:transparent}
 #msg{position:fixed;left:12px;right:12px;top:calc(76px + env(safe-area-inset-top,0px));z-index:9;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:rise .25s ease-out}
 #pad{position:fixed;left:0;right:0;bottom:0;margin:auto;z-index:4;max-width:420px;display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:5px;padding:4px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.35)}
 #pad #lab{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82em}
@@ -95,7 +90,7 @@ nav button.on i{background:color-mix(in srgb,var(--ac) 20%,transparent)}
 #pad button:not(.p){background:var(--inset);border-color:transparent}
 #pad button.op{background:color-mix(in srgb,var(--ac) 24%,var(--inset));font-size:27px;font-weight:700}
 #pad button.p{font-size:17px}#pad button.cl{font-size:13px}#pad button:disabled{opacity:.25}
-.kb main{padding-bottom:280px}.kb #fab{display:none}
+.kb main{padding-bottom:280px}
 #dic{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 40px}
 .cd{display:inline-block;padding:0 5px;margin-right:2px;border-radius:6px;background:color-mix(in srgb,var(--ac) 24%,transparent);color:var(--ink);font:800 .82em/1.5 var(--fb);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .pl{display:grid;grid-template-columns:1fr auto 36px 36px;gap:6px;align-items:center;padding:6px 8px 6px 10px;margin:4px 0;border-radius:12px}
@@ -109,8 +104,7 @@ nav button.on i{background:color-mix(in srgb,var(--ac) 20%,transparent)}
 </style></head><body>
 <header><div class="hd"><i class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></i><b>Conteo de almacén</b><small id="st">Solo en este equipo</small><button data-a="thm" class="ib" aria-label="Cambiar color"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div><div id="sv" hidden><div class="sl"><div class="sn"><b id="sn"></b><em>/<span id="sN"></span></em><span id="sk">contados</span><span class="su"><span id="su"></span> uds</span></div><div class="bar"><i id="sp"></i></div></div><button data-a="save" class="p">Guardar conteo</button></div></header><main id="m"></main>
 <div id="dock"><nav id="nav"></nav></div>
-<div id="calc" hidden><output id="scr"></output><div id="keys"></div></div>
-<div id="dic" hidden></div><div id="pad" hidden></div><button id="fab" class="p">Calc</button><div id="msg" hidden></div>
+<div id="dic" hidden></div><div id="pad" hidden></div><div id="msg" hidden></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}},put=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){say('No se pudo guardar en este equipo')}};
@@ -177,14 +171,6 @@ function write(t){const{id,j,u}=t.dataset,v=draft[date]||=vals();(v[id]||=['',''
 document.addEventListener('change',async e=>{const t=e.target;if(t.id=='date'&&t.value){date=t.value;draw()}if(t.dataset.f){f[t.dataset.f]=t.value;draw()}if(t.dataset.v)mod(t.dataset.v,{v:+t.checked});if(t.id=='nw')nw=t.checked;
 if(t.id=='file'&&t.files[0]){const file=t.files[0];try{if(/csv$/i.test(file.name))text(await file.text());else{const w=XLSX.read(await file.arrayBuffer());load(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:false}))}}catch(err){say('No pude leer el archivo. Prueba pegando las filas.')}}});
 document.addEventListener('focusin',e=>{if(e.target.dataset.id)last={id:e.target.dataset.id,j:e.target.dataset.j,date}});
-let ex='';const calc=s=>{let r=0,o='+';for(const k of s.match(/[÷×+−]|[\d.]+/g)||[]){if('÷×+−'.includes(k))o=k;else{const n=+k;if(o=='÷'&&!n)return null;r=o=='+'?r+n:o=='−'?r-n:o=='×'?r*n:r/n}}return Math.round(r*1e6)/1e6};
-const show=v=>v<0?'−'+-v:String(v);
-$('#keys').innerHTML='÷789×−456⌫+123=.C0'.split('').map(k=>`<button data-k="${k}" ${k=='0'?'style="grid-column:span 2"':''} class="${'÷×+−='.includes(k)?'p':''}">${k}</button>`).join('')+'<button data-k="P" class="p" style="font-size:15px">Pasar</button>';
-$('#keys').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(k=='C')ex='';else if(k=='⌫')ex=ex.slice(0,-1);
-else if(k=='='||k=='P'){const r=calc(ex);if(r===null)return say('No se puede dividir entre 0');ex=show(r);
-if(k=='P'){const t=last&&last.date==date&&$(`input[data-id="${last.id}"][data-j="${last.j}"]`);if(!t)return say('Primero toca un campo de Cajas o Unidades');if(r<0||!Number.isInteger(r))return say('Solo puedo pasar números enteros, sin negativos');t.value=r;write(t)}}
-else ex+=k;$('#scr').textContent=ex};
-$('#fab').onclick=()=>{document.activeElement.blur();pad(false);$('#calc').hidden=!$('#calc').hidden};
 let dsec='u',dtxt=get('dtxt',''),dres=null;
 const NUM='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte'.split(' ');
 const isOp=x=>['+','−','×','÷'].includes(x);
@@ -217,7 +203,7 @@ if(a=='r'){stopRec(false);revisar()}
 if(a=='a'){stopRec(false);const v=draft[date]||=vals();dres.forEach(r=>{if(!r.id)return;(v[r.id]||=['',''])[j]=r.val;if(j)X[date+'|'+r.id]=r.ex});put('draft',draft);put('exps',X);dtxt=dres.filter(r=>!r.id).map(r=>r.s).join('\n');put('dtxt',dtxt);dres=null;draw();say('Listo. Revisa y toca Guardar conteo')}paint()};
 const fields=()=>{const a=[...document.querySelectorAll('#m input[data-id]:not(:disabled)')];return split?a.sort((x,y)=>y.dataset.j-x.dataset.j):a};
 function step(d){if(touch&&d>0&&isU()&&expr&&!res(expr))return say('Revisa la cuenta: no da un número entero positivo');const a=fields(),i=a.indexOf(cur)+d;if(i>=a.length){cur.blur();pad(false);$('[data-a=save]').scrollIntoView({block:'center'})}else if(i>=0){if(split&&d>0&&cur.dataset.j=='1'&&a[i].dataset.j=='0')say('Ahora las cajas');a[i].focus({preventScroll:true})}}
-document.addEventListener('focusin',e=>{if(!e.target.dataset.id){if(e.target.tagName!='BUTTON')pad(false);return}cur=e.target;fresh=1;if(touch){const s=X[date+'|'+cur.dataset.id];expr=s&&res(s)===cur.value?s:cur.value;layout();info();pad(true);$('#calc').hidden=true;cur.scrollIntoView({block:'center'})}});
+document.addEventListener('focusin',e=>{if(!e.target.dataset.id){if(e.target.tagName!='BUTTON')pad(false);return}cur=e.target;fresh=1;if(touch){const s=X[date+'|'+cur.dataset.id];expr=s&&res(s)===cur.value?s:cur.value;layout();info();pad(true);cur.scrollIntoView({block:'center'})}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset.id)step(1)});
 const X=get('exps',{});let expr='';const isU=()=>cur.dataset.j=='1';
 const ev=s=>{const t=s.match(/\d+|[÷×+−]/g)||[];if(t.length&&isNaN(t[t.length-1]))t.pop();let sum=0,term=0,sg=1,op='+';for(const k of t){if(isNaN(k)){op=k;continue}const n=+k;if(op=='×')term*=n;else if(op=='÷'){if(!n)return null;term/=n}else{sum+=sg*term;sg=op=='−'?-1:1;term=n}}return sum+sg*term};
@@ -227,6 +213,7 @@ function layout(){const u=isU(),p=$('#pad');p.innerHTML='<b id="lab"></b>'+['▲
 function move(d){if(isU()&&expr&&!res(expr))return say('Revisa la cuenta: no da un número entero positivo');const a=fields().filter(x=>x.dataset.j==cur.dataset.j),n=a[a.indexOf(cur)+d];if(n)n.focus({preventScroll:true})}
 $('#pad').onmousedown=e=>e.preventDefault();
 $('#pad').onclick=e=>{const k=e.target.dataset.n;if(!k)return;navigator.vibrate?.(10);if(k=='Sigue')step(1);else if(k=='▲')move(-1);else if(k=='▼')move(1);else if(k=='Cerrar'){cur.blur();pad(false)}else if(!isU()){cur.value=k=='⌫'?cur.value.slice(0,-1):(fresh?'':cur.value)+k;fresh=0;write(cur)}else{if(k=='C')expr='';else if(k=='⌫')expr=expr.slice(0,-1);else if('÷×+−'.includes(k)){if(expr)expr=expr.replace(/[÷×+−]$/,'')+k}else expr+=k;X[date+'|'+cur.dataset.id]=expr;put('exps',X);cur.value=res(expr);write(cur);info()}};
+let cw;new MutationObserver(()=>{const open=!$('#pad').hidden;if(open&&!cw&&window.CloseWatcher){cw=new CloseWatcher();cw.onclose=()=>{cw=null;cur.blur();pad(false)}}else if(!open&&cw){cw.destroy();cw=null}}).observe($('#pad'),{attributeFilter:['hidden']});
 const BG={d:'#12161d',t:'#0f1819',l:'#eceef2'};
 const theme=t=>{if(!BG[t])t='d';document.documentElement.dataset.t=t;put('theme2',t);document.querySelector('meta[name=theme-color]').content=BG[t]};theme(get('theme2','d'));
 const fsz=x=>{document.documentElement.style.setProperty('--fs',{s:'14px',m:'16px',l:'19px'}[x]||'16px');put('fs',x)};fsz(get('fs','m'));
