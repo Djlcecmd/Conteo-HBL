@@ -115,9 +115,11 @@ header{padding-top:4px;padding-bottom:4px}#sv{margin-top:4px}
 .pl>div:first-child{display:contents}.pl .nm{grid-column:1/-1}.pl button{min-height:32px;height:32px}
 #q{min-height:40px;padding:6px 12px}.al{margin:4px 0}.c.add{padding:8px 12px;margin:4px 0}
 .pr{row-gap:0;padding-top:1px}.pr .nm{line-height:1.05;margin:0}.pr .cd{line-height:1.15}.pr small{align-self:start;line-height:1.1}
-.bx #pad{--ac:#9a86f0;--on:#0d1520}.bx #pad #lab{color:var(--ac)}.bx input[data-j="0"]:focus{outline-color:#9a86f0;border-color:#9a86f0}
-:root[data-t=l] .bx #pad{--ac:#7a5fd0;--on:#fff}
-.bx #pad{background:color-mix(in srgb,var(--ac) 18%,var(--card));border-top-color:transparent}.bx #pad button:not(.p){background:color-mix(in srgb,var(--ac) 10%,var(--inset))}.bx #pad button.op{background:color-mix(in srgb,var(--ac) 32%,var(--inset))}
+.kb{--kc:#9a86f0;--kon:#0d1520}.kb.bx{--kc:#e08a6c}
+:root[data-t=l] .kb{--kc:#6d52c4;--kon:#fff}:root[data-t=l] .kb.bx{--kc:#a84e30}
+.kb #pad{--ac:var(--kc);--on:var(--kon);background:color-mix(in srgb,var(--kc) 18%,var(--card));border-top-color:transparent}.kb #pad #lab{color:var(--kc)}
+.kb #pad button:not(.p){background:color-mix(in srgb,var(--kc) 10%,var(--inset))}.kb #pad button.op{background:color-mix(in srgb,var(--kc) 32%,var(--inset))}
+.kb input[data-id]:focus{outline-color:var(--kc);border-color:var(--kc)}
 </style></head><body>
 <header><div class="hd"><i class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></i><b>Conteo de almacén</b><small id="st">Solo en este equipo</small><button data-a="thm" class="ib" aria-label="Cambiar color"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div><div id="sv" hidden><div class="sl"><div class="sn"><b id="sn"></b><em>/<span id="sN"></span></em><span id="sk">contados</span><span class="su"><span id="su"></span> uds</span></div><div class="bar"><i id="sp"></i></div></div><button data-a="clr" style="flex:none;padding:0 12px">Vaciar</button></div></header><main id="m"></main>
 <div id="dock"><nav id="nav"></nav></div>
