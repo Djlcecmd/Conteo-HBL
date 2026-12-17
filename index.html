@@ -281,13 +281,15 @@ const theme=t=>{if(!BG[t])t='d';document.documentElement.dataset.t=t;put('theme2
 const fsz=x=>{document.documentElement.style.setProperty('--fs',{s:'14px',m:'16px',l:'19px'}[x]||'16px');put('fs',x)};fsz(get('fs','m'));
 function backup(){try{const b=new Blob([JSON.stringify({app:'conteo-almacen',v:1,t:Date.now(),db},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='respaldo-conteo-'+TD()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);say('Respaldo descargado')}catch(e){say('No se pudo crear el respaldo')}}
 async function restore(file){try{const o=JSON.parse(await file.text()),r=o.db||o;if(!r||typeof r.p!='object'||typeof r.k!='object')throw 0;let n=0;for(const s of['p','k','s'])for(const id in(r[s]||{})){const x=(db[s]||={})[id],y=r[s][id];if(!x||(y.t||0)>(x.t||0)){db[s][id]=y;n++}}save();draw();say('Respaldo restaurado: '+n+' elementos');sync()}catch(e){say('Ese archivo no parece un respaldo válido')}}
-let busy,stop=0;
-async function sync(force,mode){if(force)stop=0;if(!cfg.url||busy||stop>Date.now()){if(force&&busy)say('Ya está sincronizando, espera un momento');return}busy=1;const st=$('#st');
+let busy,again,stop=0;
+async function sync(force,mode){if(force)stop=0;if(!cfg.url||busy||stop>Date.now()){if(busy)again=1;if(force&&busy)say('Ya está sincronizando, espera un momento');return}busy=1;const st=$('#st'),sent=Object.keys(db.s);
 try{const j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({db})})).json();
 if(j.error){stop=/clave|Bloqueado/i.test(j.error)?Date.now()+6e5:0;st.textContent=j.error;say(j.error)}else{let ch;if(mode!='push')for(const s of['p','k','s'])for(const id in(j.db[s]||{})){const o=(db[s]||={})[id];if(!o||j.db[s][id].t>o.t){db[s][id]=j.db[s][id];ch=1}}
-if(ch){save();if(tab<2&&!document.activeElement.matches('input,textarea'))draw()}st.textContent=(mode=='push'?'Guardado ':'Sincronizado ')+new Date().toLocaleTimeString('es');if(force)say(mode=='push'?'Guardado en la nube':'Sincronizado: datos traídos de la nube')}}
-catch(e){st.textContent='Sin conexión: se enviará después';if(force)say('No se pudo conectar. Revisa que la dirección termine en /exec y esté bien copiada')}busy=0}
+if(ch){save();if(tab<2&&!document.activeElement.matches('input,textarea'))draw()}st.textContent=(mode=='push'?'Guardado ':'Sincronizado ')+new Date().toLocaleTimeString('es');if(force)say(mode=='push'?'Guardado en la nube':'Sincronizado: datos traídos de la nube');
+if(sent.some(id=>!j.db.s?.[id])){st.textContent='⚠ La nube no guarda comparaciones';say('El script de Google no está guardando las comparaciones ni los predeterminados')}}}
+catch(e){st.textContent='Sin conexión: se enviará después';if(force)say('No se pudo conectar. Revisa que la dirección termine en /exec y esté bien copiada')}busy=0;if(again){again=0;sync()}}
 draw();document.fonts?.ready.then(dk);sync();setInterval(sync,30000);addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('focus',()=>sync());$('#st').onclick=()=>sync(true);
 addEventListener('storage',e=>{if(e.key=='db')db=get('db',db);if(e.key=='draft')draft=get('draft',draft)});
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
