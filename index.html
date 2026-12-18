@@ -50,7 +50,7 @@ button.c{display:block;width:100%;text-align:left;font-weight:500}
 .pr .tot{text-align:center}.pr .tot b{font-size:1.25em;transform-origin:center}
 .lg{display:grid;grid-template-columns:1fr 62px 62px 44px;gap:6px;padding:0 10px;margin-top:8px;font-size:.72em;font-weight:700;opacity:.6;text-align:center}.lg span:first-child{text-align:left}
 .mic{width:100%;min-height:58px;font-size:1.1em;margin:10px 0 4px}.lis{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.7}}
-.sm{flex:none;min-height:42px;padding:0 14px;font-size:.92em}.cp{flex:1}
+.dim{opacity:.4}.sm{flex:none;min-height:42px;padding:0 14px;font-size:.92em}.cp{flex:1}
 .stats{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:end;margin:12px 0;padding:16px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ac) 35%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 20%,var(--card)),var(--card) 70%)}
 .stats small{display:block;font-weight:600}.stats b{display:block;font-family:var(--fd);font-size:2.6em;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .stats .hr{text-align:right}.stats .hr b{color:var(--ac);font-size:2em}
@@ -156,17 +156,17 @@ const save=()=>put('db',db),prods=()=>Object.entries(db.p).filter(e=>!e[1].x).so
 const touch=matchMedia('(pointer:coarse)').matches;let cur,fresh,split=get('split',true);function pad(on){$('#pad').hidden=!on;document.body.classList.toggle('kb',on)}
 let tm;function say(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,3500)}
 const vals=()=>draft[date]||Object.fromEntries((db.k[date]?.items||[]).map(i=>[i[0],[i[4],i[5]]]));
-function rows(){const old=Object.fromEntries((db.k[date]?.items||[]).map(i=>[i[0],i])),r=prods().filter(([id,p])=>p.v||old[id]).map(([id,p])=>[id,p.c,p.n,p.u]);
+function rows(){const old=Object.fromEntries((db.k[date]?.items||[]).map(i=>[i[0],i])),r=prods().filter(([id,p])=>p.v).map(([id,p])=>[id,p.c,p.n,p.u]);
 for(const id in old)if(!db.p[id]||db.p[id].x)r.push(old[id].slice(0,4));return r.sort(byC)}
 const byC=(a,b)=>a[1].localeCompare(b[1]);
-function copy(){const v=vals(),items=tab==1?db.k[view].items:rows().filter(([id])=>(v[id]||[]).some(y=>y!=='')).map(([id,c,n,u])=>[id,c,n,u,v[id][0],v[id][1],total(u,v[id])]),have=new Set(items.map(i=>i[0]));
-const by=Object.fromEntries(items.map(i=>[i[0],i])),list=prods().filter(e=>e[1].v),out=items.filter(i=>!list.some(e=>e[0]==i[0])).length;
+function copy(){if(tab==0&&!rows().some(([id])=>(vals()[id]||[]).some(y=>y!=='')))return say('No hay datos para copiar');const v=vals(),items=tab==1?db.k[view].items:rows().filter(([id])=>(v[id]||[]).some(y=>y!=='')).map(([id,c,n,u])=>[id,c,n,u,v[id][0],v[id][1],total(u,v[id])]),have=new Set(items.map(i=>i[0]));
+const by=Object.fromEntries(items.map(i=>[i[0],i])),list=prods().filter(e=>e[1].v||(tab==1&&by[e[0]])),out=items.filter(i=>!list.some(e=>e[0]==i[0])).length;
 const t=list.map(([id])=>(by[id]?.[5]??'')+'\t'+(by[id]?.[4]??'')).join('\n');
 const done=()=>say(`Copiadas ${list.length} filas: Unidades y Cajas`+(out?`. Ojo: ${out} contados están ocultos y no van`:''));
 const manual=()=>{const a=document.createElement('textarea');a.value=t;a.rows=8;a.style.width='100%';$('#m').prepend(a);a.select();if(document.execCommand('copy')){a.remove();done()}else{scrollTo(0,0);say('Copia este texto seleccionado')}};
 if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,manual);else manual()}
 const total=(u,v=['',''])=>(u?(+v[0]||0)*u:0)+(+v[1]||0);
-function sums(){const v=vals();let n=0,t=0;rows().forEach(([id,,,u])=>{if((v[id]||[]).some(x=>x!=='')){n++;t+=total(u,v[id])}});{const N=rows().length;$('#sn').textContent=n;$('#sN').textContent=N;$('#su').textContent=t;$('#sp').style.width=(N?n/N*100:0)+'%';$('#sk').textContent=N&&n==N?'¡Todo contado!':'contados'}{const e=$('#sysr');if(e)e.innerHTML=sysHTML()}}
+function sums(){const v=vals();let n=0,t=0;rows().forEach(([id,,,u])=>{if((v[id]||[]).some(x=>x!=='')){n++;t+=total(u,v[id])}});{const N=rows().length;$('#sn').textContent=n;$('#sN').textContent=N;$('#su').textContent=t;$('#sp').style.width=(N?n/N*100:0)+'%';$('#sk').textContent=N&&n==N?'¡Todo contado!':'contados';const cb=document.querySelector('#m [data-a="copy"]');if(cb&&tab==0){cb.classList.toggle('dim',!n);cb.setAttribute('aria-disabled',!n)}}{const e=$('#sysr');if(e)e.innerHTML=sysHTML()}}
 const IC=['<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="m9 14 2 2 4-4"/>','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M12 14h2M16 14h.01"/>'].map(d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>');
 const fdate=(d,o)=>new Date(d+'T12:00').toLocaleDateString('es',o),bump=e=>{e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')};
 const btn=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
@@ -289,6 +289,7 @@ if(a=='wsave'){const W=WK();if(!W||!W.items.length)return say('Primero carga los
 if(a=='tab'){tab=+x;view=edit=null;scrollTo(0,0)}if(a=='thm'){const o=['g','p','k'];theme(o[(o.indexOf(document.documentElement.dataset.t)+1)%o.length])}if(a=='fs')fsz(x);
 if(a=='clr'){if(!confirm('¿Vaciar todas las casillas de esta fecha?'))return;draft[date]={};put('draft',draft);for(const k in X)if(k.startsWith(date+'|'))delete X[k];put('exps',X);draw();return say('Casillas vacías')}
 if(a=='save'){const v=vals(),items=rows().filter(([id])=>(v[id]||[]).some(y=>y!=='')).map(([id,c,n,u])=>[id,c,n,u,v[id][0]??'',v[id][1]??'',total(u,v[id])]);if(!items.length)return say('Escribe al menos una cantidad');
+const keep=(db.k[date]?.items||[]).filter(i=>db.p[i[0]]&&!db.p[i[0]].v&&!db.p[i[0]].x);keep.forEach(i=>items.push(i));items.sort(byC);
 db.k[date]={t:Date.now(),total:items.reduce((s,i)=>s+i[6],0),items};delete draft[date];put('draft',draft);save();say('Conteo guardado');sync()}
 if(a=='ord'){split=x=='1';put('split',split)}if(a=='mode'){split=!split;put('split',split)}if(a=='dic'){pad(false);paint();if(!startRec()){const t=$('#dt');if(t)t.focus()}return}if(a=='copy'){pad(false);return copy()}if(a=='see')view=x;if(a=='exp')exp=exp==x?null:x;if(a=='back')view=null;if(a=='open'){date=view;view=null;tab=0}
 if(a=='pe'){edit=x;scrollTo(0,0)}if(a=='pn')edit=null;
