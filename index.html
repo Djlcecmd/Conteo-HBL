@@ -206,10 +206,10 @@ return`<div class="c"><button class="hh" data-a="exp:${d}" aria-expanded="${open
 function vsum(d,all){const l=vari(d);if(!l)return'<span class="vs">Sin comparar con el sistema</span>';if(!l.length)return'<span class="vs">Sin diferencias con el sistema</span>';const sm=l.filter(x=>!x.m).length,sh=all?l:l.slice(0,3);
 return`<span class="vs"><b>${l.length}</b> con diferencia${sm?' · '+sm+' sin motivo':''}</span>`+sh.map(x=>`<span class="vr"><span class="cd">${esc(x.p.c)}</span> ${esc(x.p.n)} <b class="df ${x.df<0?'neg':'pos'}">${x.df>0?'+':'−'}${Math.abs(x.df)}</b>${x.m?'<em>'+MOT[x.m]+'</em>':''}</span>`).join('')+(l.length>sh.length?`<span class="vs">y ${l.length-sh.length} más…</span>`:'')}
 let sysOpen=false;
-let wd=TD(),wOpen={},wmapG=get('wmap',null);
+let wd=TD(),wOpen={},wEd={},wmapG=get('wmap',null);
 const nk=s=>String(s??'').toUpperCase().replace(/\s+/g,''),WK=()=>db.s['W'+wd],wk=()=>db.s['W'+wd]||={t:Date.now(),d:wd,items:[]};
 const wtot=(it,r)=>(it.u?(+r[1]||0)*it.u:0)+(+r[2]||0);
-const WST={ok:['OK','pos'],dif:['Diferencia','neg'],cross:['Lotes cruzados','neg'],pend:['Sin contar',''],cnt:['Contado',''],nosys:['No está en Onhand','neg']};
+const WST={ok:['OK','pos'],dif:['Diferencia','neg'],cross:['Lotes cruzados','neg'],pend:['Sin contar',''],cnt:['Contado',''],nosys:['No está en Onhand','neg'],upc:['Falta unid. por caja','neg']};
 function wnum(x){x=String(x??'').replace(/\s/g,'');if(!x)return null;if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(x))x=x.replace(/,/g,'');else if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(x))x=x.replace(/\./g,'').replace(',','.');else x=x.replace(',','.');const n=+x;return isFinite(n)?n:null}
 function wMail(s){const out=[],seen=new Map,ok=x=>/^[A-Za-z0-9][A-Za-z0-9-]{3,}$/.test(x)&&((/[A-Za-z]/.test(x)&&/\d/.test(x))||/^\d{4,10}$/.test(x));
 for(const ln of s.replace(/\r/g,'').split('\n')){const t=ln.trim();if(!t)continue;const tk=t.split(/[\s,;|]+/).filter(Boolean),ix=tk.map((x,i)=>ok(x)?i:-1).filter(i=>i>=0);if(!ix.length)continue;
@@ -218,6 +218,8 @@ function wGrid(s){const l=s.replace(/\r/g,'').split('\n').filter(x=>x.trim()),d=
 function wGuess(g){const R={c:/^(item|art[ií]culo|c[oó]d|producto|sku|n[uú]mero de parte|part)/i,l:/lot/i,q:/on.?hand|disponible|cantidad|qty|quantity|existencia|saldo|stock/i};let h=-1;
 for(let r=0;r<Math.min(g.length,20);r++)if(Object.values(R).filter(x=>g[r].some(c=>x.test(c))).length>=2){h=r;break}
 const m={c:-1,l:-1,q:-1,s:h<0?1:h+2};if(h>=0){for(const k in R)m[k]=g[h].findIndex(c=>R[k].test(c));const oh=g[h].findIndex(c=>/on.?hand/i.test(c));if(oh>=0)m.q=oh}
+const W=WK();if(W){const best=(set,skip)=>{const h=[];g.forEach(r=>r.forEach((x,i)=>{if(set.has(nk(x)))h[i]=(h[i]||0)+1}));h.forEach((v,i)=>{if(skip.includes(i))h[i]=0});const top=Math.max(0,...h.filter(Boolean));return top?h.indexOf(top):-1};
+const cc=best(new Set(W.items.map(i=>nk(i.c))),[]);if(cc>=0)m.c=cc;const lc=best(new Set(W.items.flatMap(i=>(i.r||[]).map(r=>nk(r[0]))).filter(Boolean)),[m.c,m.q]);if(lc>=0)m.l=lc}
 if((m.c<0||m.q<0)&&wmapG)return{...wmapG};return m}
 const rawOf=d=>{const r=get('wraw',null);return r&&r.d==d?r.g:null};
 const only=(W,S)=>{const w=new Set(W.items.map(i=>nk(i.c)));return Object.fromEntries(Object.entries(S).filter(([c])=>w.has(c)))};
@@ -229,10 +231,10 @@ const ks=Object.keys(lots);let ts=0,tc=0;
 rows.forEach(r=>{let k=nk(r[0]);if(!k)k=ks.length==1?ks[0]:'(SIN LOTE)';const l=lots[k]||={l:String(r[0]).trim()||'(sin lote)',s:null,c:0};l.c+=wtot(it,r);l.seen=1});
 const arr=Object.values(lots).map(l=>({...l,df:l.c-(l.s||0)}));arr.forEach(l=>{tc+=l.c;ts+=l.s||0});
 let st='pend';if(rows.length){cnt++;if(!has)st='cnt';else if(!sl)st='nosys';else{const dl=arr.filter(l=>l.df);st=!dl.length?'ok':ts==tc?'cross':'dif'}}
-if(st=='ok')ok++;if(st=='dif'||st=='cross'||st=='nosys')bad++;items.push({it,st,lots:arr,ts,tc,df:tc-ts})}
+if(wNeed(it))st='upc';if(st=='ok')ok++;if(st=='dif'||st=='cross'||st=='nosys'||st=='upc')bad++;items.push({it,st,lots:arr,ts,tc,df:tc-ts})}
 return{items,sys:has,bad,cnt,ok,n:W.items.length}}
 const sg=n=>(n>0?'+':'−')+Math.abs(n);
-function wres(x){if(!x||x.st=='pend'||x.st=='cnt')return'';const L=x.lots.map(l=>`<span class="vr">Lote <b>${esc(l.l)}</b> · Sistema ${l.s==null?'—':l.s} · Contado ${l.seen?l.c:'sin contar'} <b class="df ${l.df<0?'neg':'pos'}">${l.df?sg(l.df):'✓'}</b></span>`).join('');
+function wres(x){if(!x||x.st=='pend')return'';if(x.st=='upc')return'<span class="vs">Este ítem tiene cajas. Escribe cuántas unidades trae la caja para compararlo (se guarda para la próxima).</span>';if(x.st=='cnt')return x.lots.map(l=>`<span class="vr">Lote <b>${esc(l.l)}</b> · Contado <b>${l.c}</b></span>`).join('');const L=x.lots.map(l=>`<span class="vr">Lote <b>${esc(l.l)}</b> · Sistema ${l.s==null?'—':l.s} · Contado ${l.seen?l.c:'sin contar'} <b class="df ${l.df<0?'neg':'pos'}">${l.df?sg(l.df):'✓'}</b></span>`).join('');
 return L+wlots(x)}
 function wlots(x){if(x.st=='nosys')return'<span class="vs">Este código no aparece en el Onhand.</span>';if(x.st!='cross'&&x.st!='dif')return'';
 const f=x.lots.filter(l=>l.df<0),m=x.lots.filter(l=>l.df>0),t=(a,w)=>a.map(l=>`<b>${esc(l.l)}</b> ${w} ${Math.abs(l.df)}`).join(', ');
@@ -243,27 +245,40 @@ const opt=sel=>'<option value="-1">—</option>'+[...Array(w).keys()].map(i=>`<o
 const a=Math.max(0,m.s-3),pv=g.slice(a,a+7).map((r,k)=>`<tr><th>${a+k+1}</th>${[...Array(w).keys()].map(i=>`<td class="${[m.c,m.l,m.q].includes(i)?'hl':''}">${esc((r[i]||'').slice(0,14))}</td>`).join('')}</tr>`).join('');
 return`<p><small>Así leí tu Onhand. Revisa que las columnas estén bien y corrige si hace falta.</small></p><div class="wt"><table><tr><th></th>${[...Array(w).keys()].map(i=>`<th>${L(i)}</th>`).join('')}</tr>${pv}</table></div>
 <label class="wm">Código del producto<select id="wmc">${opt(m.c)}</select></label><label class="wm">Lote (si hay)<select id="wml">${opt(m.l)}</select></label><label class="wm">Cantidad Onhand<select id="wmq">${opt(m.q)}</select></label><label class="wm">Los datos empiezan en la fila<input id="wms" inputmode="numeric" value="${m.s}"></label><div class="r">${btn('wmap','Usar estas columnas','p')}</div>`}
-function wCount(s){const by={};let bad=0;for(const ln of s.replace(/\r/g,'').split('\n')){const t=ln.trim();if(!t)continue;const c=(t.includes('\t')?t.split('\t'):t.split(/\s+/)).map(x=>x.trim());if(c.length<2||!/\S/.test(c[0]))continue;
-let lot='',a='',u='';const num=x=>/^\d+$/.test(x);
-if(c.length==2){if(!num(c[1]))continue;u=c[1]}else if(c.length==3){if(!num(c[2]))continue;lot=c[1];u=c[2]}else{if(!num(c[3])||(c[2]&&!num(c[2])))continue;lot=c[1];a=c[2];u=c[3]}
-(by[nk(c[0])]||={c:c[0].toUpperCase(),r:[]}).r.push([lot,a,u])}
-const W=wk();let n=0,nr=0,nb=0;for(const k in by){let it=W.items.find(i=>nk(i.c)==k);if(!it){const p=byCode(by[k].c);it={c:by[k].c,n:p?p[1].n:'',u:p?p[1].u:0,r:[]};W.items.push(it)}it.r=by[k].r;n++;nr+=it.r.length;if(!it.u&&it.r.some(q=>q[1]!==''))nb++}
-if(rawOf(W.d))wBuild(W);W.t=Date.now();W.done=0;save();return{n,nr,nb}}
+const wUPC=()=>db.s.U?.m||{},wNeed=it=>!it.u&&(it.r||[]).some(r=>+r[1]>0);
+function wQty(x){x=String(x??'').replace(/\s/g,'');if(x===''||/^[-–—]$/.test(x))return'';if(/^\d{1,3}([.,]\d{3})+$/.test(x))x=x.replace(/[.,]/g,'');x=x.replace(/[.,]0+$/,'');return/^\d+$/.test(x)?String(+x):null}
+function wTable(s){const rows=[],isCode=x=>/^[A-Z0-9-]{3,}$/i.test(x)&&/\d/.test(x);let h=null,num=0,bad=[];
+for(const ln of s.replace(/\r/g,'').split('\n')){if(!ln.trim())continue;let c=ln.split('\t').map(x=>x.trim().replace(/^"|"$/g,'').trim());
+const at=re=>c.findIndex(x=>re.test(x));const hc=at(/^\(?(item|ítem|c[oó]digo)/i),hl=at(/^\(?lote/i),hu=at(/^\(?unid/i),hb=at(/^\(?caja/i);
+if(hu>=0&&(hb>=0||hl>=0)){h={c:hc<0?0:hc,d:at(/^descrip/i),l:hl,u:hu,b:hb};continue}
+if(c.length<2){const t=ln.trim().split(/\s+/),q=x=>wQty(x)!==null;if(t.length>=4&&q(t.at(-1))&&q(t.at(-2)))c=[t[0],t.slice(1,-3).join(' '),t.at(-3),t.at(-2),t.at(-1)];else c=t}
+const m=h||(c.length>=5?{c:0,d:1,l:2,u:3,b:4}:c.length==4?{c:0,d:-1,l:1,u:2,b:3}:c.length==3?{c:0,d:-1,l:1,u:2,b:-1}:{c:0,d:-1,l:-1,u:1,b:-1});
+const code=(c[m.c]||'').toUpperCase();if(!isCode(code))continue;
+let lot=m.l>=0?c[m.l]||'':'';if(/^(0+|[-–—])$/.test(lot))lot='';
+const u=wQty(c[m.u]),b=m.b>=0?wQty(c[m.b]):'';if(u===null||b===null){bad.push(code);continue}
+if(u!==''||b!==''||/^[-–—]$/.test(c[m.u]||'')||/^[-–—]$/.test(c[m.b]||''))num++;
+rows.push({code,d:m.d>=0?c[m.d]||'':'',lot,u,b})}
+return{rows:num?rows:[],bad}}
+function wCount(s){const{rows,bad}=wTable(s),by={};for(const x of rows){const o=by[nk(x.code)]||={c:x.code,d:x.d,r:[]};o.d||=x.d;o.r.push([x.lot,x.b||'0',x.u||'0'])}
+if(!rows.length)return{n:0,nr:0,nb:0,bad};
+const W=wk();let n=0,nr=0,nb=0;for(const k in by){const o=by[k];let it=W.items.find(i=>nk(i.c)==k);if(!it){it={c:o.c,n:'',u:0,r:[]};W.items.push(it)}const p=byCode(o.c);it.n||=p?p[1].n:o.d;it.u=(p&&p[1].u)||it.u||wUPC()[k]||0;it.r=o.r;n++;nr+=o.r.length;if(wNeed(it))nb++}
+if(rawOf(W.d))wBuild(W);W.t=Date.now();W.done=0;save();return{n,nr,nb,bad}}
 function wkHTML(){const W=WK(),it=W?.items||[],r=W?wcmp(wd):null,mailOpen=wOpen.mail||!it.length;
 let h=`<div class="dh"><h2>Conteo semanal</h2><input type="date" id="wdate" value="${wd}" aria-label="Fecha del conteo semanal"></div><div class="r ac">${btn('wtog:mail','Ítems',mailOpen?'on':'')}${btn('wtog:cnt','Conteo',wOpen.cnt?'on':'')}${btn('wtog:on','Onhand',wOpen.on?'on':'')}${btn('wsave','Guardar','p')}</div>`;
 if(mailOpen)h+=`<div class="c"><b>Ítems por contar</b><br><small>Pega el texto del correo. La app toma el código de cada línea.</small><textarea id="wmail" rows="5" style="width:100%;margin-top:8px"></textarea><div class="r">${btn('wmail','Cargar ítems','p')}${it.length?btn('wnew','Vaciar lista','sm'):''}</div></div>`;
-if(wOpen.cnt)h+=`<div class="c"><b>Conteo hecho</b><br><small>Pega una fila por lote: Código, Lote y Unidades. Si cuentas por cajas, usa Código, Lote, Cajas y Unidades. Pegar de nuevo reemplaza el conteo de esos códigos.</small><textarea id="wcnt" rows="5" style="width:100%;margin-top:8px"></textarea><div class="r">${btn('wcount','Cargar conteo','p')}</div></div>`;
+if(wOpen.cnt)h+=`<div class="c"><b>Conteo hecho</b><br><small>Copia en Excel la tabla ya llena (Item, Descrip, Lote, Unidades y Cajas), mejor con la fila de títulos, y pégala aquí. Pegar de nuevo reemplaza el conteo de esos códigos.</small><textarea id="wcnt" rows="5" style="width:100%;margin-top:8px"></textarea><div class="r">${btn('wcount','Cargar conteo','p')}</div></div>`;
 if(wOpen.on)h+=`<div class="c"><b>Onhand del sistema</b><br><small>Copia todas las celdas del Onhand en Excel y pégalas aquí.</small><textarea id="won" rows="4" style="width:100%;margin-top:8px"></textarea><div class="r">${btn('wonh','Leer Onhand','p')}</div>${W&&rawOf(W.d)?wmapUI(W):''}</div>`;
-if(!it.length)return h+'<p>Todavía no hay ítems. Abre «Ítems del correo» y pega la lista.</p>';
+if(!it.length)return h+'<p>Todavía no hay ítems. Toca «Ítems» y pega la lista.</p>';
 h+=`<p id="wst">${wstat(r)}${W.done?' · guardado':''}</p>`;
-return h+it.map((t,i)=>{const x=r.items[i];return`<div class="c wi"><div class="r" style="justify-content:space-between;margin:0"><div><span class="cd">${esc(t.c)}</span> <b class="nm">${esc(t.n)}</b></div><b class="df ${WST[x.st][1]}" id="wb${i}">${WST[x.st][0]}</b></div><div class="wu"><label>Unid. por caja<input inputmode="numeric" data-w="u" data-i="${i}" value="${t.u||''}" placeholder="0"></label></div>`+(t.r||[]).map((q,j)=>`<div class="wl"><input data-w="l" data-i="${i}" data-j="${j}" value="${esc(q[0])}" placeholder="Lote" autocapitalize="characters" autocomplete="off"><button data-a="wdel" data-i="${i}" data-j="${j}" class="sm" aria-label="Quitar lote">✕</button><input inputmode="numeric" data-w="1" data-i="${i}" data-j="${j}" value="${esc(q[1])}" placeholder="Cajas" ${t.u?'':'disabled'}><input inputmode="numeric" data-w="2" data-i="${i}" data-j="${j}" value="${esc(q[2])}" placeholder="Unid."><b id="wt${i}_${j}">${wtot(t,q)}</b></div>`).join('')+`<div class="r">${btn('wlot:'+i,'+ Agregar lote','sm')}${btn('wrm:'+i,'Quitar ítem','sm dng')}</div><div id="wr${i}">${wres(x)}</div></div>`}).join('')}
+const ORD={upc:0,nosys:1,dif:1,cross:2,pend:3,cnt:4,ok:5};
+return h+it.map((t,i)=>i).sort((a,b)=>ORD[r.items[a].st]-ORD[r.items[b].st]).map(i=>{const t=it[i],x=r.items[i],need=x.st=='upc',upc=`<div class="wu"><label>Unid. por caja<input inputmode="numeric" data-w="u" data-i="${i}" value="${t.u||''}" placeholder="0"></label></div>`;return`<div class="c wi"><div class="r" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><div><span class="cd">${esc(t.c)}</span> <b class="nm">${esc(t.n)}</b></div><b class="df ${WST[x.st][1]}" id="wb${i}">${WST[x.st][0]}</b></div><div id="wr${i}">${wres(x)}</div>${need?upc:''}<details data-k="${esc(t.c)}" ${wEd[t.c]?'open':''}><summary>Corregir</summary>${need?'':upc}`+(t.r||[]).map((q,j)=>`<div class="wl"><input data-w="l" data-i="${i}" data-j="${j}" value="${esc(q[0])}" placeholder="Lote" autocapitalize="characters" autocomplete="off"><button data-a="wdel" data-i="${i}" data-j="${j}" class="sm" aria-label="Quitar lote">✕</button><input inputmode="numeric" data-w="2" data-i="${i}" data-j="${j}" value="${esc(q[2])}" placeholder="Unid."><input inputmode="numeric" data-w="1" data-i="${i}" data-j="${j}" value="${esc(q[1])}" placeholder="Cajas"><b id="wt${i}_${j}">${wtot(t,q)}</b></div>`).join('')+`<div class="r">${btn('wlot:'+i,'+ Agregar lote','sm')}${btn('wrm:'+i,'Quitar ítem','sm dng')}</div></details></div>`}).join('')}
 function wUpd(i){const W=WK(),t=W.items[i],r=wcmp(wd),x=r.items[i];(t.r||[]).forEach((q,j)=>{const e=$('#wt'+i+'_'+j);if(e)e.textContent=wtot(t,q)});const b=$('#wb'+i);if(b){b.textContent=WST[x.st][0];b.className='df '+WST[x.st][1]}const e=$('#wr'+i);if(e)e.innerHTML=wres(x);const s=$('#wst');if(s)s.innerHTML=wstat(r)+(W.done?' · guardado':'')}
 function wkInput(t){const W=WK(),d=t.dataset,i=+d.i,it=W?.items[i];if(!it)return;
-if(d.w=='u'){t.value=t.value.replace(/\D/g,'');it.u=+t.value||0;document.querySelectorAll(`#m [data-w="1"][data-i="${i}"]`).forEach(e=>e.disabled=!it.u)}
+if(d.w=='u'){t.value=t.value.replace(/\D/g,'');it.u=+t.value||0;if(it.u){const U=db.s.U||={m:{}};U.m[nk(it.c)]=it.u;U.t=Date.now()}}
 else{const q=it.r[+d.j];if(!q)return;if(d.w=='l')q[0]=t.value;else{t.value=t.value.replace(/\D/g,'');q[+d.w]=t.value}}
 W.t=Date.now();W.done=0;save();wUpd(i)}
 function hist(){const a=Object.keys(db.k).map(d=>[d,0]).concat(Object.keys(db.s).filter(k=>/^W\d{4}-\d\d-\d\d$/.test(k)).map(k=>[k.slice(1),1]));return a.filter(([d])=>(!f[0]||d>=f[0])&&(!f[1]||d<=f[1])).sort((x,y)=>y[0].localeCompare(x[0])||y[1]-x[1]).map(([d,w])=>w?wcard(d):hcard(d))}
-function wcard(d){const W=db.s['W'+d],r=wcmp(d),open=exp=='W'+d,st=!r.sys?['Sin comparar','']:r.bad?['Con variaciones','neg']:['OK','pos'],bad=r.items.filter(x=>['dif','cross','nosys'].includes(x.st));
+function wcard(d){const W=db.s['W'+d],r=wcmp(d),open=exp=='W'+d,st=!r.sys?['Sin comparar','']:r.bad?['Con variaciones','neg']:['OK','pos'],bad=r.items.filter(x=>['dif','cross','nosys','upc'].includes(x.st));
 return`<div class="c wk"><button class="hh" data-a="exp:W${d}" aria-expanded="${open}"><span class="hrow"><span><span class="nm" style="text-transform:none">${cap(fdate(d,{weekday:'long',day:'numeric',month:'long'}))}</span><span class="wb">Semanal</span><br><small>${r.n} ítems · ${r.cnt} contados${r.sys?' · '+r.bad+' con diferencia':''}</small></span><b class="df ${st[1]}">${st[0]}</b></span></button>${open?bad.map(x=>`<div class="wd"><span class="cd">${esc(x.it.c)}</span> ${esc(x.it.n)}${wres(x)}</div>`).join('')+`<div class="r"><button data-a="wopen:${d}">Abrir conteo semanal</button></div>`:''}</div>`}
 function preHTML(){return`<div class="c"><b>Predeterminados</b><br><small>Guarda qué productos están visibles y vuelve a ellos con un toque</small>${[1,2,3].map(n=>{const c=(db.s['P'+n]?.ids||[]).filter(id=>db.p[id]&&!db.p[id].x).length;return`<div class="pre"><b>${RN[n]}</b><span>${c?c+' productos':'Vacío'}</span><button data-a="pu:${n}" class="sm" ${c?'':'disabled'}>Usar</button><button data-a="pg:${n}" class="sm">Guardar aquí</button></div>`}).join('')}</div>`}
 function sysFull(g,L){const codes=new Set(prods().map(e=>nk(e[1].c))),hits=[];
@@ -294,7 +309,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 if(a=='wopen'){wd=x;tab=4;scrollTo(0,0)}
 if(a=='wtog')wOpen[x]=!wOpen[x];
 if(a=='wmail'){const L=wMail($('#wmail').value);if(!L.length)return say('No encontré códigos de producto en ese texto');const W=wk();let n=0;L.forEach(o=>{const old=W.items.find(i=>nk(i.c)==nk(o.c));if(old){while(old.r.length<o.k)old.r.push(['','','']);return}const p=byCode(o.c);W.items.push({c:o.c,n:p?p[1].n:o.n,u:p?p[1].u:0,r:Array.from({length:o.k},()=>['','',''])});n++});if(rawOf(W.d))wBuild(W);W.t=Date.now();W.done=0;save();wOpen.mail=false;say(n+' ítems agregados'+(L.length-n?' · '+(L.length-n)+' ya estaban':''));sync()}
-if(a=='wcount'){const v=$('#wcnt').value;if(!v.trim())return say('Pega primero el conteo');const r=wCount(v);if(!r.n)return say('No encontré filas con código y cantidad');wOpen.cnt=false;say(r.n+' ítems · '+r.nr+' lotes cargados'+(r.nb?'. Revisa las unidades por caja de '+r.nb+' ítems':''));sync()}
+if(a=='wcount'){const v=$('#wcnt').value;if(!v.trim())return say('Pega primero el conteo');const r=wCount(v);if(!r.n)return say('No encontré filas con código y cantidades. Copia la tabla ya llena');wOpen.cnt=false;say(r.n+' ítems · '+r.nr+' lotes cargados'+(r.nb?'. Falta unid. por caja en '+r.nb:'')+(r.bad.length?'. No leí: '+r.bad.join(', '):''));sync()}
 if(a=='wnew'){if(!confirm('¿Vaciar la lista de ítems de esta fecha?'))return;const W=wk();W.items=[];W.t=Date.now();save();sync()}
 if(a=='wrm'){const W=wk();W.items.splice(+x,1);W.t=Date.now();save();sync()}
 if(a=='wlot'){const W=wk();W.items[+x].r.push(['','','']);W.t=Date.now();save()}
@@ -332,6 +347,7 @@ function write(t){const{id,j,u}=t.dataset,v=draft[date]||=vals();(v[id]||=['',''
 document.addEventListener('change',async e=>{const t=e.target;if(t.id=='date'&&t.value){date=t.value;draw()}if(t.id=='wdate'&&t.value){wd=t.value;draw()}if(t.dataset.f){f[t.dataset.f]=t.value;draw()}if(t.dataset.v)mod(t.dataset.v,{v:+t.checked});if(t.id=='nw')nw=t.checked;
 if(t.id=='rst'&&t.files[0]){restore(t.files[0]);t.value=''}
 if(t.id=='file'&&t.files[0]){const file=t.files[0];try{if(/csv$/i.test(file.name))text(await file.text());else{const w=XLSX.read(await file.arrayBuffer());load(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:false}))}}catch(err){say('No pude leer el archivo. Prueba pegando las filas.')}}});
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)wEd[k]=e.target.open},true);
 document.addEventListener('focusin',e=>{if(e.target.dataset.id)last={id:e.target.dataset.id,j:e.target.dataset.j,date}});
 let dsec='u',dtxt=get('dtxt',''),dres=null;
 const NUM='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte'.split(' ');
